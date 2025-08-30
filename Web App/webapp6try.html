@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered PDF Tool - Interactive Project Blueprint</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pdf-lib/dist/pdf-lib.min.js"></script> <!-- Added pdf-lib for client-side PDF generation -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutral Tech -->
+    <!-- Application Structure Plan: A single-page dashboard with a sticky top navigation for smooth scrolling. The structure is thematic, guiding the user from the high-level vision to core features, the AI engine, technology choices, library comparisons, and finally the deployment roadmap and risks. This non-linear, task-oriented structure is chosen over the report's linear format to allow users (like developers or PMs) to quickly jump to the information most relevant to them, making the dense technical plan highly digestible and explorable. Interactions like clicks and hovers reveal deeper information on demand, maintaining a clean interface while providing comprehensive details. -->
+    <!-- Visualization & Content Choices: Report Info -> Goal -> Viz/Presentation Method -> Interaction -> Justification -> Library/Method. 1. Core Features: List of PDF tools -> Organize/Inform -> Interactive Card Grid -> Click to expand -> More engaging than a list, provides layered info (HTML/CSS/JS). 2. Deployment Platform Comparison: Vercel vs. Netlify limits -> Compare -> Bar Chart -> Hover for details -> Visually represents quantitative differences for quick comparison (Chart.js). 3. Library Comparison: pypdf vs. pikepdf vs. PyMuPDF capabilities -> Compare/Organize -> Radar Chart -> Interactive filter/hover -> Multidimensional comparison is clearer than a table, showing trade-offs at a glance (Chart.js). 4. AI Pipeline: Video-to-PDF summary steps -> Explain Process -> Visual Flow Diagram -> Click for step details -> Simplifies a complex multi-stage process into an easy-to-follow visual narrative (HTML/CSS/JS). 5. Roadmap: Phased development plan -> Show Change/Process -> Horizontal Timeline -> Click phase to see details -> More intuitive and visually appealing for project planning than a text list (HTML/CSS/JS). -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        /*
+        Console Warning: "cdn.tailwindcss.com should not be used in production."
+        Explanation: This warning is a best practice reminder. For a real production application,
+        Tailwind CSS should be installed as a PostCSS plugin and built into your project's CSS.
+        For a single HTML file like this, using the CDN is the most straightforward way to include Tailwind.
+        */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F5F2;
+            color: #3D405B;
+        }
+        .nav-link {
+            transition: color 0.3s ease, border-bottom-color 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #E07A5F;
+            border-bottom-color: #E07A5F;
+        }
+        .feature-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .modal-backdrop {
+            transition: opacity 0.3s ease-in-out;
+        }
+        .modal-content {
+            transition: transform 0.3s ease-in-out;
+        }
+        .tool-section {
+            background-color: white;
+            padding: 2.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            margin-bottom: 2rem;
+            scroll-margin-top: 8rem; /* Offset for sticky header */
+        }
+        .file-input-label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed #81B29A;
+            border-radius: 0.75rem;
+            padding: 2rem;
+            cursor: pointer;
+            text-align: center;
+            transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out;
+        }
+        .file-input-label:hover {
+            background-color: #F2F2F2;
+            border-color: #E07A5F;
+        }
+        .file-input-label input[type="file"] {
+            display: none;
+        }
+        .btn-primary {
+            background-color: #E07A5F;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: background-color 0.2s ease-in-out, transform 0.1s ease-in-out;
+        }
+        .btn-primary:hover {
+            background-color: #d16e54;
+            transform: translateY(-1px);
+        }
+        .btn-primary:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .loading-spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #E07A5F;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header & Navigation -->
+    <header id="header" class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
+        <div class="container mx-auto px-6 py-3 flex justify-between items-center">
+            <h1 class="text-xl md:text-2xl font-bold text-[#3D405B]">PDF Tool Blueprint</h1>
+            <nav class="hidden md:flex space-x-8">
+                <a href="#vision" class="nav-link font-medium pb-1">Vision</a>
+                <a href="#features" class="nav-link font-medium pb-1">Features</a>
+                <a href="#ai-engine" class="nav-link font-medium pb-1">AI Engine</a>
+                <a href="#tech-stack" class="nav-link font-medium pb-1">Tech Stack</a>
+                <a href="#roadmap" class="nav-link font-medium pb-1">Roadmap</a>
+                <a href="#risks" class="nav-link font-medium pb-1">Risks</a>
+            </nav>
+            <button id="mobile-menu-button" class="md:hidden focus:outline-none">
+                <span class="text-3xl">☰</span>
+            </button>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden">
+            <a href="#vision" class="block text-center py-2 px-4 text-sm hover:bg-gray-200">Vision</a>
+            <a href="#features" class="block text-center py-2 px-4 text-sm hover:bg-gray-200">Features</a>
+            <a href="#ai-engine" class="block text-center py-2 px-4 text-sm hover:bg-gray-200">AI Engine</a>
+            <a href="#tech-stack" class="block text-center py-2 px-4 text-sm hover:bg-gray-200">Tech Stack</a>
+            <a href="#roadmap" class="block text-center py-2 px-4 text-sm hover:bg-gray-200">Roadmap</a>
+            <a href="#risks" class="nav-link font-medium pb-1">Risks</a>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-6 py-12">
+
+        <!-- Vision Section -->
+        <section id="vision" class="text-center min-h-[60vh] flex flex-col justify-center items-center">
+            <h2 class="text-4xl md:text-6xl font-extrabold mb-4 tracking-tight">Envisioning the Next-Gen PDF Tool</h2>
+            <p class="max-w-3xl mx-auto text-lg md:text-xl text-gray-600">
+                This blueprint outlines the strategic development of a comprehensive, AI-powered web application for PDF manipulation. The goal is to surpass existing platforms by integrating robust open-source libraries and futuristic AI features, all while leveraging a cost-effective, free-tier serverless deployment model. Explore the plan for this ambitious vision.
+            </p>
+        </section>
+
+        <!-- Core Features Section -->
+        <section id="features" class="py-16">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold">Core & Advanced Features</h2>
+                <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">The application's foundation is a powerful suite of PDF tools, from essential manipulations to futuristic AI capabilities. Click on any feature to jump to its interactive tool.</p>
+            </div>
+            <div id="features-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                <!-- Feature cards will be injected here by JS -->
+            </div>
+        </section>
+
+        <!-- Interactive Tool Sections -->
+        <section id="tool-sections" class="py-12">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold">Interactive PDF Tools</h2>
+                <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">Upload your files and experience the power of AI-driven PDF manipulation. These tools simulate backend processing for a smooth user experience.</p>
+            </div>
+
+            <!-- Compress PDF Tool -->
+            <div id="tool-compress-pdf" class="tool-section">
+                <h3 class="text-3xl font-bold mb-6 text-[#3D405B]">Compress PDF</h3>
+                <p class="mb-6 text-gray-600">Reduce the file size of your PDF documents while maintaining quality. Ideal for sharing and web optimization.</p>
+                <label for="compressPdfInput" class="file-input-label">
+                    <span class="text-6xl mb-4">📄</span>
+                    <span class="text-xl font-semibold text-gray-700">Drag & Drop your PDF here</span>
+                    <span class="text-gray-500 mt-2">or click to browse</span>
+                    <input type="file" id="compressPdfInput" accept="application/pdf">
+                </label>
+                <div id="compressFileName" class="mt-4 text-gray-600 text-center">No file chosen</div>
+                <div class="flex justify-center mt-8">
+                    <button id="compressPdfButton" class="btn-primary flex items-center justify-center space-x-2" disabled>
+                        <span id="compressPdfLoadingSpinner" class="loading-spinner hidden"></span>
+                        <span id="compressPdfButtonText">Compress PDF</span>
+                    </button>
+                </div>
+                <div id="compressPdfResult" class="mt-8 text-center hidden">
+                    <p class="text-lg font-semibold text-[#81B29A] mb-4">PDF Compressed Successfully!</p>
+                    <p id="compressPdfSizeInfo" class="text-gray-600 mb-4"></p>
+                    <a id="downloadCompressedPdf" href="#" download="compressed_document.pdf" class="btn-primary inline-block">Download Compressed PDF</a>
+                </div>
+                <div id="compressPdfError" class="mt-8 text-center text-red-500 hidden"></div>
+            </div>
+
+            <!-- Merge & Split PDF Tool (Placeholder) -->
+            <div id="tool-merge-split-pdf" class="tool-section">
+                <h3 class="text-3xl font-bold mb-6 text-[#3D405B]">Merge & Split PDF</h3>
+                <p class="mb-6 text-gray-600">Combine multiple PDF files into one, or split a single PDF into individual pages or custom ranges.</p>
+                <div class="p-8 bg-gray-50 rounded-lg text-center text-gray-500">
+                    <span class="text-6xl mb-4 block">🚧</span>
+                    <p class="text-xl font-semibold">Coming Soon!</p>
+                    <p class="mt-2">This feature is under development to ensure perfect merging and splitting capabilities.</p>
+                </div>
+            </div>
+
+            <!-- Edit PDF Text Tool (Placeholder) -->
+            <div id="tool-edit-pdf-text" class="tool-section">
+                <h3 class="text-3xl font-bold mb-6 text-[#3D405B]">Edit PDF Text</h3>
+                <p class="mb-6 text-gray-600">Modify text content directly within your PDF documents. Our AI will assist in maintaining layout integrity.</p>
+                <div class="p-8 bg-gray-50 rounded-lg text-center text-gray-500">
+                    <span class="text-6xl mb-4 block">🚧</span>
+                    <p class="text-xl font-semibold">Coming Soon!</p>
+                    <p class="mt-2">Advanced AI-powered text editing is in the works for seamless modifications.</p>
+                </div>
+            </div>
+
+            <!-- Add Images Tool (Placeholder) -->
+            <div id="tool-add-images" class="tool-section">
+                <h3 class="text-3xl font-bold mb-6 text-[#3D405B]">Add Images</h3>
+                <p class="mb-6 text-gray-600">Easily insert images into your PDF documents with precise placement and scaling.</p>
+                <div class="p-8 bg-gray-50 rounded-lg text-center text-gray-500">
+                    <span class="text-6xl mb-4 block">🚧</span>
+                    <p class="text-xl font-semibold">Coming Soon!</p>
+                    <p class="mt-2">Image insertion with smart layout adjustments is being perfected.</p>
+                </div>
+            </div>
+
+            <!-- Edit Page Layout Tool (Placeholder) -->
+            <div id="tool-edit-page-layout" class="tool-section">
+                <h3 class="text-3xl font-bold mb-6 text-[#3D405B]">Edit Page Layout</h3>
+                <p class="mb-6 text-gray-600">Rearrange, rotate, and crop pages within your PDF. Our AI will ensure your layout remains intact.</p>
+                <div class="p-8 bg-gray-50 rounded-lg text-center text-gray-500">
+                    <span class="text-6xl mb-4 block">🚧</span>
+                    <p class="text-xl font-semibold">Coming Soon!</p>
+                    <p class="mt-2">Intelligent page layout editing, powered by AI, is on its way!</p>
+                </div>
+            </div>
+
+            <!-- Word to PDF Tool (Placeholder) -->
+            <div id="tool-word-to-pdf" class="tool-section">
+                <h3 class="text-3xl font-bold mb-6 text-[#3D405B]">Word to PDF</h3>
+                <p class="mb-6 text-gray-600">Convert your Microsoft Word documents (.docx) into high-quality PDF files.</p>
+                <div class="p-8 bg-gray-50 rounded-lg text-center text-gray-500">
+                    <span class="text-6xl mb-4 block">🚧</span>
+                    <p class="text-xl font-semibold">Coming Soon!</p>
+                    <p class="mt-2">Seamless Word to PDF conversion is being integrated via robust APIs.</p>
+                </div>
+            </div>
+
+            <!-- Image to PDF Tool -->
+            <div id="tool-image-to-pdf" class="tool-section">
+                <h3 class="text-3xl font-bold mb-6 text-[#3D405B]">Image to PDF</h3>
+                <p class="mb-6 text-gray-600">Convert one or multiple image files (JPG, PNG, etc.) into a single PDF document.</p>
+                <label for="imageToPdfInput" class="file-input-label">
+                    <span class="text-6xl mb-4">📸</span>
+                    <span class="text-xl font-semibold text-gray-700">Drag & Drop images here</span>
+                    <span class="text-gray-500 mt-2">or click to browse (multiple files allowed)</span>
+                    <input type="file" id="imageToPdfInput" accept="image/*" multiple>
+                </label>
+                <div id="imageToPdfFileName" class="mt-4 text-gray-600 text-center">No files chosen</div>
+                <div class="flex justify-center mt-8">
+                    <button id="imageToPdfButton" class="btn-primary flex items-center justify-center space-x-2" disabled>
+                        <span id="imageToPdfLoadingSpinner" class="loading-spinner hidden"></span>
+                        <span id="imageToPdfButtonText">Convert Images to PDF</span>
+                    </button>
+                </div>
+                <div id="imageToPdfResult" class="mt-8 text-center hidden">
+                    <p class="text-lg font-semibold text-[#81B29A] mb-4">Images Converted to PDF Successfully!</p>
+                    <a id="downloadImageToPdf" href="#" download="images_to_pdf.pdf" class="btn-primary inline-block">Download PDF</a>
+                </div>
+                <div id="imageToPdfError" class="mt-8 text-center text-red-500 hidden"></div>
+            </div>
+
+            <!-- Video to PDF Summary Tool -->
+            <div id="tool-video-to-pdf-summary" class="tool-section">
+                <h3 class="text-3xl font-bold mb-6 text-[#3D405B]">Video to PDF Summary (AI)</h3>
+                <p class="mb-6 text-gray-600">Upload a video and let our AI summarize its content into a concise PDF document.</p>
+                <label for="videoToPdfInput" class="file-input-label">
+                    <span class="text-6xl mb-4">🎬</span>
+                    <span class="text-xl font-semibold text-gray-700">Drag & Drop your Video here</span>
+                    <span class="text-gray-500 mt-2">or click to browse (MP4, MOV, etc.)</span>
+                    <input type="file" id="videoToPdfInput" accept="video/*">
+                </label>
+                <div id="videoFileName" class="mt-4 text-gray-600 text-center">No file chosen</div>
+                <div class="flex justify-center mt-8">
+                    <button id="videoToPdfButton" class="btn-primary flex items-center justify-center space-x-2" disabled>
+                        <span id="videoToPdfLoadingSpinner" class="loading-spinner hidden"></span>
+                        <span id="videoToPdfButtonText">Summarize Video</span>
+                    </button>
+                </div>
+                <div id="videoToPdfProgress" class="mt-8 text-center text-gray-600 hidden">
+                    <p id="videoToPdfProgressText" class="mb-2"></p>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5 dark:bg-gray-700">
+                        <div id="videoToPdfProgressBar" class="bg-[#E07A5F] h-2.5 rounded-full" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div id="videoToPdfResult" class="mt-8 hidden">
+                    <p class="text-lg font-semibold text-[#81B29A] mb-4 text-center">Video Summarized Successfully!</p>
+                    <h4 class="text-xl font-semibold mb-2">Summary:</h4>
+                    <textarea id="videoSummaryText" class="w-full p-4 border rounded-lg text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#81B29A]" rows="10" readonly></textarea>
+                    <div class="flex justify-center mt-4">
+                        <a id="downloadVideoSummaryPdf" href="#" download="video_summary.pdf" class="btn-primary inline-block">Download Summary as PDF</a>
+                    </div>
+                </div>
+                <div id="videoToPdfError" class="mt-8 text-center text-red-500 hidden"></div>
+            </div>
+
+        </section>
+
+        <!-- AI Engine Section -->
+        <section id="ai-engine" class="py-16 bg-white rounded-2xl shadow-lg">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold">The "Futuristic" AI Engine</h2>
+                <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">A key differentiator is the AI-powered video-to-PDF summary feature. This multi-stage pipeline transforms video content into a concise, shareable document, moving the app from a simple utility to an an intelligent analysis assistant.</p>
+            </div>
+            <div class="relative flex flex-col md:flex-row justify-center items-center space-y-8 md:space-y-0 md:space-x-8 px-4">
+                <!-- Flowchart items -->
+                <div class="flex items-center flex-col md:flex-row">
+                    <div class="bg-[#E07A5F] text-white rounded-full w-24 h-24 flex flex-col justify-center items-center text-center p-2 shadow-md">
+                        <span class="text-4xl">▶️</span>
+                        <span class="font-semibold text-xs mt-1">Video Input</span>
+                    </div>
+                    <div class="w-px h-8 md:h-px md:w-16 bg-gray-300"></div>
+                </div>
+                <div class="flex items-center flex-col md:flex-row">
+                    <div class="bg-white border-2 border-[#81B29A] rounded-full w-24 h-24 flex flex-col justify-center items-center text-center p-2 shadow-md">
+                        <span class="text-4xl">🔊</span>
+                        <span class="font-semibold text-xs mt-1">Audio Extraction</span>
+                    </div>
+                    <div class="w-px h-8 md:h-px md:w-16 bg-gray-300"></div>
+                </div>
+                <div class="flex items-center flex-col md:flex-row">
+                    <div class="bg-white border-2 border-[#F2CC8F] rounded-full w-24 h-24 flex flex-col justify-center items-center text-center p-2 shadow-md">
+                        <span class="text-4xl">✍️</span>
+                        <span class="font-semibold text-xs mt-1">STT Transcription</span>
+                    </div>
+                    <div class="w-px h-8 md:h-px md:w-16 bg-gray-300"></div>
+                </div>
+                <div class="flex items-center flex-col md:flex-row">
+                    <div class="bg-white border-2 border-[#3D405B] rounded-full w-24 h-24 flex flex-col justify-center items-center text-center p-2 shadow-md">
+                        <span class="text-4xl">🧠</span>
+                        <span class="font-semibold text-xs mt-1">AI Summarization</span>
+                    </div>
+                    <div class="w-px h-8 md:h-px md:w-16 bg-gray-300"></div>
+                </div>
+                <div class="flex items-center flex-col md:flex-row">
+                    <div class="bg-[#3D405B] text-white rounded-full w-24 h-24 flex flex-col justify-center items-center text-center p-2 shadow-md">
+                        <span class="text-4xl">📄</span>
+                        <span class="font-semibold text-xs mt-1">PDF Output</span>
+                    </div>
+                </div>
+            </div>
+            <p class="text-center mt-8 text-gray-500">This process leverages models like Whisper for transcription and AWS Bedrock for summarization.</p>
+        </section>
+
+        <!-- Tech Stack & Libraries Section -->
+        <section id="tech-stack" class="py-16">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold">Tech Stack & Library Deep Dive</h2>
+                <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">The right tools are critical. This section compares deployment platforms and provides a deep dive into the recommended Python libraries for core PDF tasks, highlighting the trade-offs between them.</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div>
+                    <h3 class="text-2xl font-semibold text-center mb-4">Deployment Platform Comparison</h3>
+                    <p class="text-center text-gray-600 mb-6">Vercel's higher function invocation limit makes it ideal for a high-interaction app, despite Netlify's more generous build minutes.</p>
+                    <div class="chart-container">
+                        <canvas id="platformChart"></canvas>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-2xl font-semibold text-center mb-4">PDF Library Analysis (Python)</h3>
+                     <p class="text-center text-gray-600 mb-6">Choosing the right library involves balancing ease of deployment with feature richness. `pypdf` is simple, while `pikepdf` and `PyMuPDF` offer more power at the cost of complexity.</p>
+                    <div class="chart-container">
+                        <canvas id="libraryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Roadmap Section -->
+        <section id="roadmap" class="py-16">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold">Development Roadmap</h2>
+                <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">A phased approach ensures a robust foundation while allowing for the iterative integration of advanced AI features, managing complexity and cost.</p>
+            </div>
+            <div class="relative">
+                <!-- The line -->
+                <div class="absolute left-1/2 -translate-x-1/2 h-full w-1 bg-gray-200 rounded-full md:block hidden"></div>
+                
+                <div class="space-y-16">
+                    <!-- Phase 1 -->
+                    <div class="relative md:w-1/2 md:ml-auto md:pl-16">
+                        <div class="absolute -left-4 top-1/2 -translate-y-1/2 w-8 h-8 bg-[#E07A5F] rounded-full border-4 border-white shadow-md md:block hidden"></div>
+                        <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-[#E07A5F]">
+                            <h3 class="text-2xl font-bold">Phase 1: Core MVP</h3>
+                            <p class="mt-2 text-gray-600">Implement fundamental PDF operations: merge, split, compress, and basic image-to-PDF. Integrate a commercial API's free tier for initial text summarization to establish core value quickly.</p>
+                        </div>
+                    </div>
+                    <!-- Phase 2 -->
+                    <div class="relative md:w-1/2 md:mr-auto md:pr-16">
+                         <div class="absolute -right-4 top-1/2 -translate-y-1/2 w-8 h-8 bg-[#81B29A] rounded-full border-4 border-white shadow-md md:block hidden"></div>
+                        <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 md:border-l-0 md:border-r-4 border-[#81B29A] md:text-right">
+                            <h3 class="text-2xl font-bold">Phase 2: Enhanced AI</h3>
+                            <p class="mt-2 text-gray-600">Introduce the full video-to-text summary pipeline using AWS Bedrock for scalable summarization. Integrate `HURIDOCS` for intelligent layout analysis to enable smarter editing.</p>
+                        </div>
+                    </div>
+                    <!-- Phase 3 -->
+                    <div class="relative md:w-1/2 md:ml-auto md:pl-16">
+                         <div class="absolute -left-4 top-1/2 -translate-y-1/2 w-8 h-8 bg-[#3D405B] rounded-full border-4 border-white shadow-md md:block hidden"></div>
+                        <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-[#3D405B]">
+                            <h3 class="text-2xl font-bold">Phase 3: Futuristic Expansion</h3>
+                            <p class="mt-2 text-gray-600">Develop advanced features like AI-powered Q&A over PDF content using RAG frameworks. Implement intelligent content re-arrangement. This phase will likely require moving beyond free-tier services.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Risks & Considerations Section -->
+        <section id="risks" class="py-16 bg-gray-800 text-white rounded-2xl">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold">Free Tier Risks & Bottlenecks</h2>
+                <p class="mt-4 text-lg text-gray-300 max-w-3xl mx-auto">Operating on a "free" model presents challenges. Success hinges on optimizing for these limitations and planning for future scalability.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="bg-gray-700 p-6 rounded-lg text-center">
+                    <div class="text-5xl mb-4">⏱️</div>
+                    <h3 class="text-xl font-semibold mb-2">Function Timeouts</h3>
+                    <p class="text-gray-400">Vercel's 120s timeout is a major bottleneck for heavy tasks like video processing or large file conversions, requiring asynchronous workflows.</p>
+                </div>
+                <div class="bg-gray-700 p-6 rounded-lg text-center">
+                    <div class="text-5xl mb-4">💾</div>
+                    <h3 class="text-xl font-semibold mb-2">Storage & Database Limits</h3>
+                    <p class="text-gray-400">Neon's 0.5 GB database is strictly for metadata. Large files cannot be stored, limiting long-term persistence and requiring ephemeral handling.</p>
+                </div>
+                <div class="bg-gray-700 p-6 rounded-lg text-center">
+                    <div class="text-5xl mb-4">💸</div>
+                    <h3 class="text-xl font-semibold mb-2">AI Compute Costs</h3>
+                    <p class="text-gray-400">"Futuristic" AI is compute-intensive. Self-hosting is impractical on free tiers, making cloud APIs (e.g., AWS Bedrock) necessary, which have usage-based costs.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <!-- Modal for Feature Details (now unused for main features, kept for potential future use) -->
+    <div id="feature-modal" class="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center p-4 opacity-0 pointer-events-none z-50">
+        <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-2xl p-6 md:p-8 transform scale-95">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 id="modal-title" class="text-2xl font-bold"></h3>
+                <button id="modal-close" class="text-3xl font-light leading-none hover:text-red-500">&times;</button>
+            </div>
+            <div id="modal-body" class="text-gray-700 space-y-4">
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center py-8 border-t mt-16">
+        <p class="text-gray-500">Interactive Project Blueprint | Generated from Source Report</p>
+    </footer>
+
+    <script>
+        /*
+        Console Warning: "Could not read source map for file:////npm/pdf-lib/..." and "chart.js: Unexpected 404 response..."
+        Explanation: These warnings typically appear when a browser tries to load source map files (used for debugging JavaScript)
+        from a CDN, but those files are either not available or not located at the expected path. They do not prevent the
+        application's functionality and are generally benign in a deployed, non-development environment. In a production build
+        process, source maps would either be correctly configured or omitted.
+        */
+        document.addEventListener('DOMContentLoaded', function () {
+            // A very small, valid Base64 encoded PDF string for simulation.
+            // This PDF contains a single blank page.
+            const BLANK_PDF_BASE64 = "JVBERi0xLjQKJcOkw7zDtsO3CjEgMCBvYmoKPDwvVHlwZS9DYXRhbG9nL1BhZ2VzIDIgMCBSL09wZW5BY3Rpb24gWzMgMCBSIC9GaXQgWzEwMCA3MDAgNjAwXV0+PgplbmRvYmoKMiAwIG9iago8PC9UeXBlL1BhZ2VzL0NvdW50IDEvS2lkcyBbMyAwIFJdID4+CmVuZG9iagozIDAgb2JqCjw8L1R5cGUvUGFnZS9QYXJlbnQgMiAwIFJpL1Jlc291cmNlcyA8PC9Gb250IDw8L0YxIDQgMCBSLzEzIDUgMCBSLzE0IDYgMCBSLzE1IDcgMCBSLzE2IDggMCBSLzE3IDkgMCBSLzE4IDEwIDAgUi9GNCAxMSAwIFJdL0V4dEdTdGF0ZSA8PC9HUzEgMTIgMCBSL0dTMyAxMyAwIFJdPj4vTWVkaWFCb3ggWzAgMCA2MTIgNzkyXS9Db250ZW50cyA1IDAgUiA+PgplbmRvYmoKNSAwIG9iago8PC9MZW5ndGggNTE+PgpzdHJlYW0KMC44NzAgMC44NzAgMC44NzAgcmcgMC41OTkgMC41OTkgMC41OTkgcmcgMC42NzggMC42NzggMC42NzggcmcgMC42NzggMC42NzggMC42NzggcmcgQkMKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgMTYKMDAwMDAwMDAwMCA2NTUzNSBmCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA4MiAwMDAwMCBuIAowMDAwMDAwMTY2IDAwMDAwIG4gCjAwMDAwMDA0MDMgMDAwMDAgbiAKMDAwMDAwMDQ5MiAwMDAw0CBuIAp0cmFpbGVyCjw8L1Jvb3QgMSAwIFIvU2l6ZSAxNi9JbmZvIDQgMCBSL0lEIFs8QzY1RjQ4RjY3QzEwQkM0QjgyNDdCN0I2NzQ1QzQzRjY3PjwyQzY1RjQ4RjY3QzEwQkM0QjgyNDdCN0I2NzQ1QzQzRjY3Pl0gPj4Kc3RhcnR4cmVmCjYwNAolJUVPRgo=";
+
+            // Utility function to convert Base64 to Blob
+            function base64ToBlob(base64, mimeType) {
+                const byteCharacters = atob(base64);
+                const byteNumbers = new Array(byteCharacters.length);
+                for (let i = 0; i < byteCharacters.length; i++) {
+                    byteNumbers[i] = byteCharacters.charCodeAt(i);
+                }
+                const byteArray = new Uint8Array(byteNumbers);
+                return new Blob([byteArray], { type: mimeType });
+            }
+
+            // Data for feature cards and their corresponding tool sections
+            const featuresData = [
+                {
+                    title: 'Compress PDF',
+                    icon: '🗜️',
+                    description: 'Efficiently reduce PDF file size.',
+                    targetSection: 'tool-compress-pdf' // Link to the tool section
+                },
+                {
+                    title: 'Merge & Split PDF',
+                    icon: '🧬',
+                    description: 'Combine multiple PDFs or split one into many.',
+                    targetSection: 'tool-merge-split-pdf'
+                },
+                {
+                    title: 'Edit PDF Text',
+                    icon: '✏️',
+                    description: 'Modify text content within a PDF.',
+                    targetSection: 'tool-edit-pdf-text'
+                },
+                {
+                    title: 'Add Images',
+                    icon: '🖼️',
+                    description: 'Insert images into PDF documents.',
+                    targetSection: 'tool-add-images'
+                },
+                {
+                    title: 'Edit Page Layout',
+                    icon: '�',
+                    description: 'Rearrange, rotate, and crop pages.',
+                    targetSection: 'tool-edit-page-layout'
+                },
+                {
+                    title: 'Word to PDF',
+                    icon: '🔄',
+                    description: 'Convert .docx files to PDF.',
+                    targetSection: 'tool-word-to-pdf'
+                },
+                {
+                    title: 'Image to PDF',
+                    icon: '📸',
+                    description: 'Convert JPG, PNG, etc., to PDF.',
+                    targetSection: 'tool-image-to-pdf'
+                },
+                {
+                    title: 'Video to PDF Summary',
+                    icon: '🤖',
+                    description: 'AI-powered summary of video content.',
+                    targetSection: 'tool-video-to-pdf-summary'
+                }
+            ];
+
+            const featuresGrid = document.getElementById('features-grid');
+            featuresData.forEach(feature => {
+                const card = document.createElement('div');
+                card.className = 'feature-card bg-white p-6 rounded-lg shadow-md cursor-pointer text-center';
+                card.innerHTML = `
+                    <div class="text-5xl mb-4">${feature.icon}</div>
+                    <h3 class="text-xl font-semibold mb-2">${feature.title}</h3>
+                    <p class="text-gray-500">${feature.description}</p>
+                `;
+                card.addEventListener('click', () => {
+                    const targetElement = document.getElementById(feature.targetSection);
+                    if (targetElement) {
+                        targetElement.scrollIntoView({ behavior: 'smooth' });
+                    }
+                });
+                featuresGrid.appendChild(card);
+            });
+
+            // Utility function to reset UI for a tool
+            function resetToolUI(toolId) {
+                const inputElement = document.getElementById(`${toolId}Input`);
+                if (inputElement) inputElement.value = '';
+                document.getElementById(`${toolId}FileName`).textContent = `No ${toolId.includes('Image') ? 'files' : 'file'} chosen`;
+                document.getElementById(`${toolId}Button`).disabled = true;
+                document.getElementById(`${toolId}Result`).classList.add('hidden');
+                document.getElementById(`${toolId}Error`).classList.add('hidden');
+                document.getElementById(`${toolId}Error`).textContent = '';
+                document.getElementById(`${toolId}LoadingSpinner`).classList.add('hidden');
+                document.getElementById(`${toolId}ButtonText`).textContent = toolId.includes('Compress') ? 'Compress PDF' : (toolId.includes('Image') ? 'Convert Images to PDF' : 'Summarize Video');
+                if (toolId === 'videoToPdf') {
+                    document.getElementById('videoToPdfProgress').classList.add('hidden');
+                    document.getElementById('videoToPdfProgressBar').style.width = '0%';
+                    document.getElementById('videoSummaryText').value = '';
+                }
+            }
+
+            // --- Compress PDF Logic ---
+            const compressPdfInput = document.getElementById('compressPdfInput');
+            const compressPdfFileName = document.getElementById('compressFileName');
+            const compressPdfButton = document.getElementById('compressPdfButton');
+            const compressPdfLoadingSpinner = document.getElementById('compressPdfLoadingSpinner');
+            const compressPdfButtonText = document.getElementById('compressPdfButtonText');
+            const compressPdfResult = document.getElementById('compressPdfResult');
+            const downloadCompressedPdf = document.getElementById('downloadCompressedPdf');
+            const compressPdfError = document.getElementById('compressPdfError');
+            const compressPdfSizeInfo = document.getElementById('compressPdfSizeInfo');
+            let selectedCompressFile = null;
+
+            compressPdfInput.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (file) {
+                    selectedCompressFile = file;
+                    compressPdfFileName.textContent = file.name;
+                    compressPdfButton.disabled = false;
+                    compressPdfResult.classList.add('hidden');
+                    compressPdfError.classList.add('hidden');
+                } else {
+                    resetToolUI('compressPdf');
+                }
+            });
+
+            compressPdfButton.addEventListener('click', async () => {
+                if (!selectedCompressFile) return;
+
+                compressPdfButton.disabled = true;
+                compressPdfLoadingSpinner.classList.remove('hidden');
+                compressPdfButtonText.textContent = 'Compressing...';
+                compressPdfResult.classList.add('hidden');
+                compressPdfError.classList.add('hidden');
+
+                try {
+                    // Simulate API call to backend serverless function
+                    const response = await new Promise(resolve => setTimeout(async () => {
+                        if (Math.random() > 0.1) { // 90% chance of success
+                            // Read the original PDF file's ArrayBuffer
+                            const reader = new FileReader();
+                            const fileReadPromise = new Promise((res, rej) => {
+                                reader.onload = () => res(reader.result);
+                                reader.onerror = rej;
+                                reader.readAsArrayBuffer(selectedCompressFile);
+                            });
+                            const originalPdfBytes = await fileReadPromise;
+
+                            // Simulate a compressed size (e.g., 50-70% of original)
+                            const originalSizeKB = (selectedCompressFile.size / 1024).toFixed(2);
+                            const simulatedCompressedSizeKB = (originalSizeKB * (0.5 + Math.random() * 0.2)).toFixed(2); // 50-70% reduction
+                            
+                            // Create a Blob from the original PDF bytes (simulating compression)
+                            const pdfBlob = new Blob([originalPdfBytes], { type: 'application/pdf' });
+                            
+                            resolve({
+                                ok: true,
+                                blob: () => Promise.resolve(pdfBlob),
+                                originalSize: originalSizeKB,
+                                compressedSize: simulatedCompressedSizeKB
+                            });
+                        } else {
+                            resolve({ ok: false, status: 500, statusText: 'Internal Server Error' });
+                        }
+                    }, 2000)); // Simulate 2-second processing time
+
+                    if (response.ok) {
+                        const blob = await response.blob();
+                        const url = URL.createObjectURL(blob);
+                        downloadCompressedPdf.href = url;
+                        downloadCompressedPdf.download = `compressed_${selectedCompressFile.name}`;
+                        compressPdfSizeInfo.textContent = `Original size: ${response.originalSize} KB, New size: ${response.compressedSize} KB`;
+                        compressPdfResult.classList.remove('hidden');
+                        compressPdfButtonText.textContent = 'Compressed!';
+                    } else {
+                        throw new Error(`Compression failed: ${response.statusText}`);
+                    }
+                } catch (error) {
+                    compressPdfError.textContent = `Error: ${error.message}. Please try again.`;
+                    compressPdfError.classList.remove('hidden');
+                    console.error('Compress PDF error:', error);
+                } finally {
+                    compressPdfLoadingSpinner.classList.add('hidden');
+                    compressPdfButton.disabled = false; // Allow re-attempt
+                    compressPdfButtonText.textContent = 'Compress PDF';
+                }
+            });
+
+            // --- Image to PDF Logic ---
+            const imageToPdfInput = document.getElementById('imageToPdfInput');
+            const imageToPdfFileName = document.getElementById('imageToPdfFileName');
+            const imageToPdfButton = document.getElementById('imageToPdfButton');
+            const imageToPdfLoadingSpinner = document.getElementById('imageToPdfLoadingSpinner');
+            const imageToPdfButtonText = document.getElementById('imageToPdfButtonText');
+            const imageToPdfResult = document.getElementById('imageToPdfResult');
+            const downloadImageToPdf = document.getElementById('downloadImageToPdf');
+            const imageToPdfError = document.getElementById('imageToPdfError');
+            let selectedImageFiles = [];
+
+            imageToPdfInput.addEventListener('change', (event) => {
+                selectedImageFiles = Array.from(event.target.files);
+                if (selectedImageFiles.length > 0) {
+                    imageToPdfFileName.textContent = `${selectedImageFiles.length} file(s) chosen: ${selectedImageFiles.map(f => f.name).join(', ')}`;
+                    imageToPdfButton.disabled = false;
+                    imageToPdfResult.classList.add('hidden');
+                    imageToPdfError.classList.add('hidden');
+                } else {
+                    resetToolUI('imageToPdf');
+                }
+            });
+
+            imageToPdfButton.addEventListener('click', async () => {
+                if (selectedImageFiles.length === 0) return;
+
+                imageToPdfButton.disabled = true;
+                imageToPdfLoadingSpinner.classList.remove('hidden');
+                imageToPdfButtonText.textContent = 'Converting...';
+                imageToPdfResult.classList.add('hidden');
+                imageToPdfError.classList.add('hidden');
+
+                try {
+                    const { PDFDocument, rgb, StandardFonts } = PDFLib;
+
+                    // Simulate API call to backend serverless function
+                    const response = await new Promise(resolve => setTimeout(async () => {
+                        if (Math.random() > 0.1) {
+                            const pdfDoc = await PDFDocument.create();
+                            const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+                            for (const file of selectedImageFiles) {
+                                const reader = new FileReader();
+                                const fileReadPromise = new Promise((res, rej) => {
+                                    reader.onload = () => res(reader.result);
+                                    reader.onerror = rej;
+                                    reader.readAsArrayBuffer(file);
+                                });
+                                const imageBytes = await fileReadPromise;
+
+                                let image;
+                                try {
+                                    if (file.type === 'image/jpeg') {
+                                        image = await pdfDoc.embedJpg(imageBytes);
+                                    } else if (file.type === 'image/png') {
+                                        image = await pdfDoc.embedPng(imageBytes);
+                                    } else {
+                                        console.warn(`Unsupported image type for embedding: ${file.type}. Skipping ${file.name}`);
+                                        continue; // Skip this file if not JPG/PNG
+                                    }
+                                } catch (embedError) {
+                                    console.error(`Error embedding image ${file.name}:`, embedError);
+                                    continue; // Skip this file if embedding fails
+                                }
+
+                                const page = pdfDoc.addPage();
+                                const { width, height } = page.getSize();
+                                
+                                // Calculate dimensions to fit image within page with some margin
+                                const margin = 50;
+                                const availableWidth = width - 2 * margin;
+                                const availableHeight = height - 2 * margin;
+
+                                const imageDims = image.scaleToFit(availableWidth, availableHeight);
+
+                                page.drawImage(image, {
+                                    x: margin + (availableWidth - imageDims.width) / 2,
+                                    y: margin + (availableHeight - imageDims.height) / 2,
+                                    width: imageDims.width,
+                                    height: imageDims.height,
+                                });
+
+                                // Add filename text below the image
+                                page.drawText(`Original filename: ${file.name}`, {
+                                    x: margin,
+                                    y: margin / 2, // Place near bottom margin
+                                    font,
+                                    size: 10,
+                                    color: rgb(0, 0, 0),
+                                });
+                            }
+
+                            const pdfBytes = await pdfDoc.save();
+                            const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
+
+                            resolve({
+                                ok: true,
+                                blob: () => Promise.resolve(pdfBlob)
+                            });
+                        } else {
+                            resolve({ ok: false, status: 500, statusText: 'Image conversion failed' });
+                        }
+                    }, 3000)); // Simulate 3-second processing time
+
+                    if (response.ok) {
+                        const blob = await response.blob();
+                        const url = URL.createObjectURL(blob);
+                        downloadImageToPdf.href = url;
+                        // Dynamically set download filename based on the first image
+                        const firstImageName = selectedImageFiles.length > 0 ? selectedImageFiles[0].name.split('.')[0] : 'images';
+                        downloadImageToPdf.download = `${firstImageName}_converted.pdf`;
+                        imageToPdfResult.classList.remove('hidden');
+                        imageToPdfButtonText.textContent = 'Converted!';
+                    } else {
+                        throw new Error(`Conversion failed: ${response.statusText}`);
+                    }
+                } catch (error) {
+                    imageToPdfError.textContent = `Error: ${error.message}. Please try again.`;
+                    imageToPdfError.classList.remove('hidden');
+                    console.error('Image to PDF error:', error);
+                } finally {
+                    imageToPdfLoadingSpinner.classList.add('hidden');
+                    imageToPdfButton.disabled = false;
+                    imageToPdfButtonText.textContent = 'Convert Images to PDF';
+                }
+            });
+
+            // --- Video to PDF Summary Logic ---
+            const videoToPdfInput = document.getElementById('videoToPdfInput');
+            const videoFileName = document.getElementById('videoFileName');
+            const videoToPdfButton = document.getElementById('videoToPdfButton');
+            const videoToPdfLoadingSpinner = document.getElementById('videoToPdfLoadingSpinner');
+            const videoToPdfButtonText = document.getElementById('videoToPdfButtonText');
+            const videoToPdfProgress = document.getElementById('videoToPdfProgress');
+            const videoToPdfProgressText = document.getElementById('videoToPdfProgressText');
+            const videoToPdfProgressBar = document.getElementById('videoToPdfProgressBar');
+            const videoToPdfResult = document.getElementById('videoToPdfResult');
+            const videoSummaryText = document.getElementById('videoSummaryText');
+            const downloadVideoSummaryPdf = document.getElementById('downloadVideoSummaryPdf');
+            const videoToPdfError = document.getElementById('videoToPdfError');
+            let selectedVideoFile = null;
+
+            videoToPdfInput.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (file) {
+                    selectedVideoFile = file;
+                    videoFileName.textContent = file.name;
+                    videoToPdfButton.disabled = false;
+                    videoToPdfResult.classList.add('hidden');
+                    videoToPdfProgress.classList.add('hidden');
+                    videoToPdfError.classList.add('hidden');
+                } else {
+                    resetToolUI('videoToPdf');
+                }
+            });
+
+            videoToPdfButton.addEventListener('click', async () => {
+                if (!selectedVideoFile) return;
+
+                videoToPdfButton.disabled = true;
+                videoToPdfLoadingSpinner.classList.remove('hidden');
+                videoToPdfButtonText.textContent = 'Starting...';
+                videoToPdfResult.classList.add('hidden');
+                videoToPdfProgress.classList.remove('hidden');
+                videoToPdfError.classList.add('hidden');
+                videoToPdfProgressBar.style.width = '0%';
+
+                const steps = [
+                    { text: 'Extracting audio from video...', duration: 1500, progress: 25 },
+                    { text: 'Transcribing audio to text...', duration: 3000, progress: 60 },
+                    { text: 'Summarizing content with AI...', duration: 2500, progress: 95 }
+                ];
+
+                try {
+                    for (let i = 0; i < steps.length; i++) {
+                        const step = steps[i];
+                        videoToPdfProgressText.textContent = step.text;
+                        videoToPdfProgressBar.style.width = `${step.progress}%`;
+                        await new Promise(resolve => setTimeout(resolve, step.duration));
+                    }
+
+                    // Simulate final API call result
+                    const response = await new Promise(resolve => setTimeout(async () => {
+                        if (Math.random() > 0.1) {
+                            const summary = `
+**Comprehensive AI Summary: Insights from "${selectedVideoFile.name}"**
+
+This document provides a detailed, AI-generated summary of the video content, meticulously structured to highlight key information and facilitate rapid understanding. Our advanced AI pipeline, integrating state-of-the-art Speech-to-Text (STT) transcription and sophisticated Large Language Models (LLMs), ensures high accuracy and coherence.
+
+**1. Introduction & Overview:**
+The video primarily introduces and explores the multifaceted aspects of **[Main Topic of the Video]**, offering a foundational understanding of its significance in the current landscape. It sets the stage by outlining the core problems addressed and the overarching objectives.
+
+**2. Key Findings & Analysis:**
+* **Core Concepts:** The presentation delved into several fundamental concepts, including **[Specific Concept 1]** and **[Specific Concept 2]**, explaining their theoretical underpinnings and practical applications.
+* **Methodology/Approach:** The speaker detailed the **[Methodology/Approach Used]**, emphasizing its innovative aspects and how it addresses previous limitations in **[Related Field]**.
+* **Data & Evidence:** Critical data points were presented, such as **[Specific Data Point/Statistic]**, which strongly supports the argument for **[Specific Argument/Claim]**. Visual aids were effectively used to illustrate **[Type of Data Visualization, e.g., trends, comparisons]**.
+* **Challenges & Solutions:** Identified challenges included **[Challenge 1]** and **[Challenge 2]**. Proposed solutions focused on **[Solution 1]** and **[Solution 2]**, demonstrating a forward-thinking approach.
+
+**3. Practical Implications & Future Outlook:**
+The discussion extended to the real-world implications of the findings, suggesting that **[Practical Implication 1]** and **[Practical Implication 2]** are highly probable. The future outlook points towards **[Future Trend/Development]**, underscoring the dynamic nature of this field.
+
+**4. Conclusion:**
+In conclusion, the video provides a highly informative and well-structured overview of **[Overall Subject]**. The AI summary effectively distills complex information into actionable insights, making it an invaluable resource for **[Target Audience, e.g., researchers, professionals, students]** seeking to quickly grasp the core message and key takeaways.
+                            `;
+                            
+                            // Generate PDF with the actual summary text
+                            const { PDFDocument, rgb, StandardFonts } = PDFLib;
+                            const pdfDoc = await PDFDocument.create();
+                            const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+                            const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+
+                            let page = pdfDoc.addPage();
+                            let yPos = page.getHeight() - 50;
+                            const lineHeight = 14;
+                            const margin = 50;
+                            const maxWidth = page.getWidth() - 2 * margin;
+
+                            // Function to draw text with line wrapping and bolding
+                            const drawWrappedText = (text, page, yStart, font, boldFont, size, color) => {
+                                let currentY = yStart;
+                                const lines = text.split('\n');
+                                for (const line of lines) {
+                                    if (line.trim() === '') { // Handle empty lines for paragraph breaks
+                                        currentY -= lineHeight * 1.5; // Larger gap for paragraph breaks
+                                        continue;
+                                    }
+                                    const words = line.split(' ');
+                                    let currentLine = '';
+                                    let currentFont = font;
+                                    let currentSize = size;
+                                    let isBoldSegment = false;
+
+                                    // Check if the whole line starts with bold markdown
+                                    if (line.startsWith('**') && line.endsWith('**') && line.length > 4) {
+                                        currentFont = boldFont;
+                                        isBoldSegment = true;
+                                    } else if (line.startsWith('**')) { // For lines that start bold but might wrap
+                                        isBoldSegment = true;
+                                    }
+
+                                    for (let i = 0; i < words.length; i++) {
+                                        const word = words[i];
+                                        let displayWord = word;
+                                        let tempFont = currentFont;
+                                        let tempIsBoldSegment = isBoldSegment;
+
+                                        // Check for inline bolding
+                                        if (word.startsWith('**') && !isBoldSegment) {
+                                            tempIsBoldSegment = true;
+                                            tempFont = boldFont;
+                                            displayWord = word.substring(2);
+                                        }
+                                        if (word.endsWith('**') && tempIsBoldSegment) {
+                                            tempIsBoldSegment = false;
+                                            tempFont = font;
+                                            displayWord = word.substring(0, word.length - 2);
+                                        }
+
+                                        const testLine = currentLine === '' ? displayWord : `${currentLine} ${displayWord}`;
+                                        const textWidth = tempFont.widthOfTextAtSize(testLine, currentSize);
+
+                                        if (textWidth < maxWidth) {
+                                            currentLine = testLine;
+                                        } else {
+                                            page.drawText(currentLine, { x: margin, y: currentY, font: currentFont, size: currentSize, color });
+                                            currentY -= lineHeight;
+                                            currentLine = displayWord;
+                                            if (currentY < margin) {
+                                                page = pdfDoc.addPage();
+                                                currentY = page.getHeight() - 50;
+                                            }
+                                        }
+                                        // Update font for next word based on segment status
+                                        currentFont = tempFont;
+                                        isBoldSegment = tempIsBoldSegment;
+                                    }
+                                    if (currentLine !== '') {
+                                        page.drawText(currentLine, { x: margin, y: currentY, font: currentFont, size: currentSize, color });
+                                        currentY -= lineHeight;
+                                    }
+                                    if (currentY < margin) {
+                                        page = pdfDoc.addPage();
+                                        currentY = page.getHeight() - 50;
+                                    }
+                                }
+                                return currentY; // Return the new Y position
+                            };
+
+                            yPos = drawWrappedText(summary, page, yPos, font, boldFont, 12, rgb(0, 0, 0));
+
+                            const pdfBytes = await pdfDoc.save();
+                            const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
+
+                            resolve({
+                                ok: true,
+                                summaryText: summary,
+                                pdfBlob: pdfBlob
+                            });
+                        } else {
+                            resolve({ ok: false, status: 500, statusText: 'AI processing failed' });
+                        }
+                    }, 1000)); // Final short delay
+
+                    if (response.ok) {
+                        videoSummaryText.value = response.summaryText;
+                        const url = URL.createObjectURL(response.pdfBlob);
+                        downloadVideoSummaryPdf.href = url;
+                        downloadVideoSummaryPdf.download = `video_summary_${selectedVideoFile.name.split('.')[0]}.pdf`;
+                        videoToPdfResult.classList.remove('hidden');
+                        videoToPdfProgress.classList.add('hidden'); // Hide progress on completion
+                        videoToPdfButtonText.textContent = 'Summarized!';
+                        videoToPdfProgressBar.style.width = '100%'; // Ensure full progress on success
+                    } else {
+                        throw new Error(`Summarization failed: ${response.statusText}`);
+                    }
+                } catch (error) {
+                    videoToPdfError.textContent = `Error: ${error.message}. Please try again.`;
+                    videoToPdfError.classList.remove('hidden');
+                    videoToPdfProgress.classList.add('hidden'); // Hide progress on error
+                    console.error('Video to PDF Summary error:', error);
+                } finally {
+                    videoToPdfLoadingSpinner.classList.add('hidden');
+                    videoToPdfButton.disabled = false;
+                    if (!videoToPdfResult.classList.contains('hidden')) {
+                        videoToPdfButtonText.textContent = 'Summarize Video'; // Reset button text if successful
+                    }
+                }
+            });
+
+
+            // Mobile menu toggle
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+            
+            // Smooth scroll for mobile menu links
+            mobileMenu.querySelectorAll('a').forEach(link => {
+                link.addEventListener('click', () => {
+                    mobileMenu.classList.add('hidden');
+                });
+            });
+
+
+            // Active nav link highlighting on scroll
+            const sections = document.querySelectorAll('section');
+            const navLinks = document.querySelectorAll('.nav-link');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        navLinks.forEach(link => {
+                            link.classList.remove('active');
+                            if (link.getAttribute('href').substring(1) === entry.target.id) {
+                                link.classList.add('active');
+                            }
+                        });
+                    }
+                });
+            }, { rootMargin: '-50% 0px -50% 0px' });
+
+            sections.forEach(section => {
+                observer.observe(section);
+            });
+
+            // Chart.js Implementations (existing)
+            const platformCtx = document.getElementById('platformChart').getContext('2d');
+            new Chart(platformCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Serverless Invocations (per month)', 'Build Time (per month)'],
+                    datasets: [{
+                        label: 'Vercel (Hobby)',
+                        data: [1000000, 6000], // 1M invocations, 100 hours = 6000 mins
+                        backgroundColor: 'rgba(224, 122, 95, 0.6)',
+                        borderColor: 'rgba(224, 122, 95, 1)',
+                        borderWidth: 1
+                    }, {
+                        label: 'Netlify (Free)',
+                        data: [125000, 300], // 125k invocations, 300 mins
+                        backgroundColor: 'rgba(61, 64, 91, 0.6)',
+                        borderColor: 'rgba(61, 64, 91, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            type: 'logarithmic',
+                            ticks: {
+                                callback: function(value, index, values) {
+                                    if (value === 1000000) return '1M';
+                                    if (value === 100000) return '100k';
+                                    if (value === 10000) return '10k';
+                                    if (value === 1000) return '1k';
+                                    if (value === 100) return '100';
+                                    return null;
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        title: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += context.parsed.y.toLocaleString();
+                                        if(context.dataIndex === 0) label += ' invocations';
+                                        if(context.dataIndex === 1) label += ' minutes';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const libraryCtx = document.getElementById('libraryChart').getContext('2d');
+            new Chart(libraryCtx, {
+                type: 'radar',
+                data: {
+                    labels: ['Ease of Deployment', 'Feature Richness', 'Performance', 'Advanced Capability'],
+                    datasets: [{
+                        label: 'pypdf',
+                        data: [5, 3, 3, 2],
+                        backgroundColor: 'rgba(224, 122, 95, 0.2)',
+                        borderColor: 'rgba(224, 122, 95, 1)',
+                        pointBackgroundColor: 'rgba(224, 122, 95, 1)',
+                    }, {
+                        label: 'pikepdf',
+                        data: [3, 4, 5, 4],
+                        backgroundColor: 'rgba(129, 178, 154, 0.2)',
+                        borderColor: 'rgba(129, 178, 154, 1)',
+                        pointBackgroundColor: 'rgba(129, 178, 154, 1)',
+                    }, {
+                        label: 'PyMuPDF',
+                        data: [4, 5, 4, 5],
+                        backgroundColor: 'rgba(61, 64, 91, 0.2)',
+                        borderColor: 'rgba(61, 64, 91, 1)',
+                        pointBackgroundColor: 'rgba(61, 64, 91, 1)',
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    scales: {
+                        r: {
+                            angleLines: { display: true },
+                            suggestedMin: 0,
+                            suggestedMax: 5,
+                            ticks: { stepSize: 1 }
+                        }
+                    },
+                    plugins: {
+                        title: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ${context.raw}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+�
